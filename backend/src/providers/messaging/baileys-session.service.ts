@@ -1123,11 +1123,34 @@ export class BaileysSessionService implements OnModuleInit {
   ): Promise<{ success: boolean; qrCodeDataUrl: string | null; error?: string }> {
     let session = this.sessions.get(sessionId);
     if (!session) {
-      await this.createAccount();
-      session = this.sessions.get(sessionId);
-    }
-    if (!session) {
-      return { success: false, qrCodeDataUrl: null, error: `Session ${sessionId} not found.` };
+      const today = this.getTodayDateString();
+      const createdAt = new Date().toISOString();
+      const label = sessionId === 'default' ? 'Primary WhatsApp Channel (SIM 1)' : `WhatsApp Channel (${sessionId.slice(-4)})`;
+      session = {
+        sessionId,
+        label,
+        sock: null,
+        sessionState: 'SCAN_QR_REQUIRED',
+        currentQrCodeDataUrl: null,
+        connectedPhoneNumber: null,
+        reconnectTimeout: null,
+        isInitializing: false,
+        createdAt,
+        proxyUrl: null,
+        dailySentCount: 0,
+        lastSentDate: today,
+        consecutiveSentCount: 0,
+      };
+      this.sessions.set(sessionId, session);
+      const meta = this.loadAccountsMeta();
+      meta[sessionId] = {
+        label,
+        createdAt,
+        proxyUrl: null,
+        dailySentCount: 0,
+        lastSentDate: today,
+      };
+      this.saveAccountsMeta(meta);
     }
 
     if (session.sessionState === 'ONLINE' || this.isSessionRegistered(sessionId)) {
@@ -1139,9 +1162,14 @@ export class BaileysSessionService implements OnModuleInit {
       };
     }
 
+    if (session.currentQrCodeDataUrl && session.sessionState === 'SCAN_QR_REQUIRED') {
+      return { success: true, qrCodeDataUrl: session.currentQrCodeDataUrl };
+    }
+
     try {
       this.logger.log(`Generating fresh QR code for ${session.label} (${sessionId})...`);
       this.cleanUpSocket(session);
+      session.isInitializing = false;
 
       const sessionDir = this.getSessionDir(sessionId);
       if (fs.existsSync(sessionDir)) {
@@ -1154,7 +1182,7 @@ export class BaileysSessionService implements OnModuleInit {
       await this.initSocket(sessionId);
 
       const start = Date.now();
-      while (Date.now() - start < 12000) {
+      while (Date.now() - start < 15000) {
         if (session.currentQrCodeDataUrl) {
           return { success: true, qrCodeDataUrl: session.currentQrCodeDataUrl };
         }
@@ -1164,7 +1192,7 @@ export class BaileysSessionService implements OnModuleInit {
       return {
         success: !!session.currentQrCodeDataUrl,
         qrCodeDataUrl: session.currentQrCodeDataUrl,
-        error: session.currentQrCodeDataUrl ? undefined : 'Timed out waiting for WhatsApp QR code',
+        error: session.currentQrCodeDataUrl ? undefined : 'Timed out waiting for WhatsApp QR code. Please try again.',
       };
     } catch (err: any) {
       return { success: false, qrCodeDataUrl: null, error: err.message };
