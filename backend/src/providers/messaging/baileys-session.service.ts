@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState,
+  fetchLatestBaileysVersion,
   WASocket,
   Browsers,
   proto,
@@ -397,10 +398,21 @@ export class BaileysSessionService implements OnModuleInit {
         }
       }
 
+      let waVersion: [number, number, number] = [2, 3000, 1056491763];
+      try {
+        const latest = await fetchLatestBaileysVersion();
+        if (latest?.version) {
+          waVersion = latest.version;
+        }
+      } catch (verErr: any) {
+        this.logger.warn(`fetchLatestBaileysVersion fallback: ${verErr.message}`);
+      }
+
       session.sock = makeWASocket({
+        version: waVersion,
         auth: state,
         printQRInTerminal: false,
-        browser: Browsers.ubuntu(`Chrome-${sessionId}`),
+        browser: Browsers.ubuntu('Chrome'),
         syncFullHistory: false,
         markOnlineOnConnect: true,
         connectTimeoutMs: 60000,
