@@ -68,6 +68,7 @@ export interface FollowupCampaignConfig {
   buttonEnabled: boolean;
   buttonText: string;
   buttonValue: string;
+  buttonPrefillText?: string;
   stageTemplates: Record<FollowupStage, string>;
 }
 
@@ -123,8 +124,9 @@ export class SalesBusterFollowupsService implements OnModuleInit, OnModuleDestro
       batchCooldownSec: 300,
       spintaxEnabled: true,
       buttonEnabled: true,
-      buttonText: 'WhatsApp Now',
+      buttonText: 'Start Chatting',
       buttonValue: '917997887788',
+      buttonPrefillText: 'Hello Petsfolio! I want to get more info about Pet Licence registration.',
       stageTemplates: { ...DEFAULT_STAGE_TEMPLATES },
     };
     try {
@@ -805,8 +807,11 @@ export class SalesBusterFollowupsService implements OnModuleInit, OnModuleDestro
             {
               id: 'btn-interactive',
               type: 'QUICK_REPLY',
-              text: this.config.buttonText || 'WhatsApp Now',
+              text: this.config.buttonText || 'Start Chatting',
               value: primaryWhatsapp,
+              prefillText:
+                this.config.buttonPrefillText ??
+                'Hello Petsfolio! I want to get more info about Pet Licence registration.',
             },
           ]
         : [];

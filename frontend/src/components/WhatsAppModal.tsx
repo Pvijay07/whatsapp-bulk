@@ -34,6 +34,7 @@ export interface CampaignActionButton {
   type: 'QUICK_REPLY' | 'URL' | 'PHONE';
   text: string;
   value?: string;
+  prefillText?: string;
 }
 
 export interface MediaAttachment {
@@ -181,7 +182,13 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
   // Interactive Single Quick Reply Action Button (directing to 917997887788)
   const [buttonsEnabled, setButtonsEnabled] = useState(true);
   const [campaignButtons, setCampaignButtons] = useState<CampaignActionButton[]>([
-    { id: 'btn-interactive', type: 'QUICK_REPLY', text: 'WhatsApp Now', value: '917997887788' },
+    {
+      id: 'btn-interactive',
+      type: 'QUICK_REPLY',
+      text: 'Start Chatting',
+      value: '917997887788',
+      prefillText: 'Hello Petsfolio! I want to get more info.',
+    },
   ]);
 
   // Media Attachment (Images, Documents / PDFs, Videos, Audio)
@@ -258,13 +265,21 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
     }
   };
 
-  const handleUpdateInteractiveButton = (updates: { text?: string; value?: string }) => {
+  const handleUpdateInteractiveButton = (updates: {
+    text?: string;
+    value?: string;
+    prefillText?: string;
+  }) => {
     setCampaignButtons((prev) => [
       {
         id: prev[0]?.id || 'btn-interactive',
         type: 'QUICK_REPLY',
-        text: updates.text !== undefined ? updates.text : (prev[0]?.text || '🎁 Claim 25% Off'),
+        text: updates.text !== undefined ? updates.text : (prev[0]?.text || 'Start Chatting'),
         value: updates.value !== undefined ? updates.value : (prev[0]?.value || '917997887788'),
+        prefillText:
+          updates.prefillText !== undefined
+            ? updates.prefillText
+            : (prev[0]?.prefillText ?? 'Hello Petsfolio! I want to get more info.'),
       },
     ]);
   };
@@ -337,12 +352,16 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
   const senderPreviewNum = (sessionStatus.connectedNumber || '918897727709').replace(/[^\d]/g, '');
 
-  // Format 1-Click Interactive WhatsApp Action (wa.me) matching user reference screenshot
+  // Format 1-Click Interactive WhatsApp Action (api.whatsapp.com with pre-filled chat editor text)
   if (buttonsEnabled && campaignButtons.length > 0) {
     const b = campaignButtons[0];
-    const label = b.text || 'WhatsApp Now';
+    const label = b.text || 'Start Chatting';
     const targetClean = (b.value || '917997887788').replace(/[^\d]/g, '') || '917997887788';
-    renderedBody = `${renderedBody}\n\n${label}: https://wa.me/${targetClean}`;
+    const prefill = (b.prefillText ?? 'Hello Petsfolio! I want to get more info.').trim();
+    const waUrl = prefill
+      ? `https://api.whatsapp.com/send/?phone=${targetClean}&text=${encodeURIComponent(prefill)}&type=phone_number&app_absent=0`
+      : `https://wa.me/${targetClean}`;
+    renderedBody = `${renderedBody}\n\n${label}: ${waUrl}`;
   }
 
   return (
@@ -953,8 +972,22 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
                       />
                     </div>
                     <p className="text-[10px] text-slate-400">
-                      When clicked, replies from the recipient are sent directly to this WhatsApp number.
+                      When clicked, opens WhatsApp chat editor with the pre-filled message below.
                     </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-700 block">
+                      Pre-filled Chat Editor Message
+                    </label>
+                    <input
+                      type="text"
+                      value={campaignButtons[0]?.prefillText ?? ''}
+                      onChange={(e) => handleUpdateInteractiveButton({ prefillText: e.target.value })}
+                      placeholder="Hello Petsfolio! I want to get more info."
+                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 bg-white"
+                      maxLength={250}
+                    />
                   </div>
                 </div>
               )}

@@ -53,6 +53,7 @@ interface FollowupConfig {
   buttonEnabled: boolean;
   buttonText: string;
   buttonValue: string;
+  buttonPrefillText?: string;
   stageTemplates: Record<FollowupStageKey, string>;
 }
 
@@ -273,8 +274,8 @@ export const FollowupReportsView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="min-w-0">
           <h2 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2 flex-wrap">
             <Bot className="w-6 h-6 text-[#128C7E]" />
             SalesBuster Follow-ups & 15-Day Marketing
@@ -304,7 +305,7 @@ export const FollowupReportsView: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
           <select
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value)}
@@ -386,7 +387,7 @@ export const FollowupReportsView: React.FC = () => {
                 )}
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
               <button
                 type="button"
                 onClick={() =>
@@ -577,31 +578,48 @@ export const FollowupReportsView: React.FC = () => {
             </div>
           </div>
 
-          {/* WhatsApp Now CTA Link */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <div className="flex items-center gap-2">
+          {/* WhatsApp Now / Start Chatting CTA Link */}
+          <div className="space-y-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={config.buttonEnabled}
+                  onChange={(e) => setConfig({ ...config, buttonEnabled: e.target.checked })}
+                  className="w-4 h-4 accent-[#128C7E]"
+                />
+                <span className="font-bold text-slate-800">Attach "Start Chatting" Link</span>
+              </div>
               <input
-                type="checkbox"
-                checked={config.buttonEnabled}
-                onChange={(e) => setConfig({ ...config, buttonEnabled: e.target.checked })}
-                className="w-4 h-4 accent-[#128C7E]"
+                type="text"
+                value={config.buttonText}
+                onChange={(e) => setConfig({ ...config, buttonText: e.target.value })}
+                placeholder="Button Label (e.g. Start Chatting)"
+                className="px-3 py-1.5 border border-slate-300 rounded-lg bg-white"
               />
-              <span className="font-bold text-slate-800">Attach "WhatsApp Now" Link</span>
+              <input
+                type="text"
+                value={config.buttonValue}
+                onChange={(e) => setConfig({ ...config, buttonValue: e.target.value })}
+                placeholder="Target Number (e.g. 917997887788)"
+                className="px-3 py-1.5 border border-slate-300 rounded-lg bg-white font-mono"
+              />
             </div>
-            <input
-              type="text"
-              value={config.buttonText}
-              onChange={(e) => setConfig({ ...config, buttonText: e.target.value })}
-              placeholder="Button Label (e.g. WhatsApp Now)"
-              className="px-3 py-1.5 border border-slate-300 rounded-lg bg-white"
-            />
-            <input
-              type="text"
-              value={config.buttonValue}
-              onChange={(e) => setConfig({ ...config, buttonValue: e.target.value })}
-              placeholder="Target Number (e.g. 917997887788)"
-              className="px-3 py-1.5 border border-slate-300 rounded-lg bg-white font-mono"
-            />
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Pre-filled Chat Editor Message (opens in WhatsApp input box on click)
+              </label>
+              <input
+                type="text"
+                value={
+                  config.buttonPrefillText ??
+                  'Hello Petsfolio! I want to get more info about Pet Licence registration.'
+                }
+                onChange={(e) => setConfig({ ...config, buttonPrefillText: e.target.value })}
+                placeholder="Hello Petsfolio! I want to get more info..."
+                className="w-full px-3 py-1.5 border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
           </div>
 
           {/* Stage Template Editor */}
@@ -708,14 +726,14 @@ export const FollowupReportsView: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                <th className="py-3 px-4 text-center w-12">S.No</th>
-                <th className="py-3 px-4">Lead</th>
-                <th className="py-3 px-4">Dispatched Through</th>
-                <th className="py-3 px-4">Stage</th>
-                <th className="py-3 px-4">Attempt</th>
-                <th className="py-3 px-4">Message</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Sent At</th>
+                <th className="py-3 pl-4 pr-2 text-center w-14 whitespace-nowrap">S.No</th>
+                <th className="py-3 px-3 whitespace-nowrap">Lead</th>
+                <th className="py-3 px-3 whitespace-nowrap">Dispatched Through</th>
+                <th className="py-3 px-3 whitespace-nowrap">Stage</th>
+                <th className="py-3 px-3 text-center whitespace-nowrap">Attempt</th>
+                <th className="py-3 px-3 whitespace-nowrap">Message</th>
+                <th className="py-3 px-3 whitespace-nowrap">Status</th>
+                <th className="py-3 pl-3 pr-4 whitespace-nowrap">Sent At</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -728,29 +746,29 @@ export const FollowupReportsView: React.FC = () => {
               ) : (
                 reports.map((r, idx) => (
                   <tr key={r.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 text-center font-mono text-xs font-semibold text-slate-400">
+                    <td className="py-3 pl-4 pr-2 text-center font-mono text-xs font-semibold text-slate-400 whitespace-nowrap">
                       #{idx + 1}
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-900">{r.leadName || 'Lead'}</div>
+                    <td className="py-3 px-3 min-w-[130px]">
+                      <div className="font-semibold text-slate-900 leading-snug">{r.leadName || 'Lead'}</div>
                       <div className="text-xs text-slate-500 font-mono">{r.phone}</div>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-950 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-                        <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
+                        <Smartphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         {r.senderNumber ? `+${r.senderNumber.replace(/^\+/, '')}` : 'Pool'}
                       </span>
                     </td>
-                    <td className="py-3 px-4">
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 inline-block">
                         {STAGE_LABELS[r.stage] || r.stage}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-700 font-medium">#{r.attemptNumber}</td>
-                    <td className="py-3 px-4 max-w-md truncate text-slate-600" title={r.messageText}>
+                    <td className="py-3 px-3 text-center text-slate-700 font-medium whitespace-nowrap">#{r.attemptNumber}</td>
+                    <td className="py-3 px-3 max-w-[260px] truncate text-slate-600" title={r.messageText}>
                       {r.messageText}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3 whitespace-nowrap">
                       <span
                         className={`text-xs font-bold px-2.5 py-1 rounded-full ${
                           r.deliveryStatus === 'READ'
@@ -768,7 +786,7 @@ export const FollowupReportsView: React.FC = () => {
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="py-3 pl-3 pr-4 text-xs text-slate-500 whitespace-nowrap">
                       {new Date(r.sentAt).toLocaleString()}
                     </td>
                   </tr>

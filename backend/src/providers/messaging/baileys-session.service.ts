@@ -942,7 +942,7 @@ export class BaileysSessionService implements OnModuleInit {
   async sendRealMessage(
     toPhoneNumber: string,
     text: string,
-    buttons?: Array<{ id?: string; type: string; text: string; value?: string }>,
+    buttons?: Array<{ id?: string; type: string; text: string; value?: string; prefillText?: string }>,
     media?: {
       base64?: string;
       url?: string;
@@ -1030,7 +1030,12 @@ export class BaileysSessionService implements OnModuleInit {
           targetClean = `91${targetClean}`;
         }
         const isUrl = (b.type || '').toUpperCase() === 'URL' || (b.value && b.value.startsWith('http'));
-        const waLink = isUrl ? b.value!.trim() : `https://wa.me/${targetClean}`;
+        const prefill = (b.prefillText ?? 'Hello! I want to get more info.').trim();
+        const waLink = isUrl
+          ? b.value!.trim()
+          : prefill
+          ? `https://api.whatsapp.com/send/?phone=${targetClean}&text=${encodeURIComponent(prefill)}&type=phone_number&app_absent=0`
+          : `https://wa.me/${targetClean}`;
         const buttonLine = `${label}: ${waLink}`;
         finalText = finalText ? `${finalText}\n\n${buttonLine}` : buttonLine;
       }
