@@ -111,7 +111,7 @@ export const FollowupReportsView: React.FC = () => {
   }>({
     totalEvaluated: 0,
     onlineSimsCount: 0,
-    maxPerSimCap: 30,
+    maxPerSimCap: 40,
     totalDailyCap: 0,
     remainingToday: 0,
     overflowCount: 0,
@@ -167,12 +167,12 @@ export const FollowupReportsView: React.FC = () => {
         const cap =
           res.data.remainingToday > 0
             ? res.data.remainingToday
-            : Math.max(1, res.data.onlineSimsCount || 1) * (res.data.maxPerSimCap || 30);
+            : Math.max(1, res.data.onlineSimsCount || 1) * (res.data.maxPerSimCap || 40);
         setSelectedKeys(new Set(list.slice(0, cap).map((l: any) => l.key)));
         setPreviewMeta({
           totalEvaluated: res.data.totalEvaluated || 0,
           onlineSimsCount: res.data.onlineSimsCount || 0,
-          maxPerSimCap: res.data.maxPerSimCap || 30,
+          maxPerSimCap: res.data.maxPerSimCap || 40,
           totalDailyCap: res.data.totalDailyCap || 0,
           remainingToday: res.data.remainingToday || 0,
           overflowCount: res.data.overflowCount || 0,
