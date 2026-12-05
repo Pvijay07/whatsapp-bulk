@@ -739,9 +739,9 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
                   ))}
                 </select>
 
-                {/* Quick 1-Click Pill Buttons for the 5 Templates */}
+                {/* Quick 1-Click Pill Buttons for the Templates */}
                 <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  {templates.slice(0, 6).map((t) => (
+                  {templates.slice(0, 7).map((t) => (
                     <button
                       key={t.id}
                       type="button"

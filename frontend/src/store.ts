@@ -430,6 +430,16 @@ export const initialWhatsAppAccounts: WhatsAppAccount[] = [];
 
 export const initialTemplates: MessageTemplate[] = [
   {
+    id: 'tmpl-petsfolio-licence-alert',
+    name: '⚠️ Petsfolio Pet Licence Alert - Municipal Registration',
+    category: 'MARKETING',
+    language: 'en_US',
+    header: '⚠️ IMPORTANT ALERT FOR PET PARENTS',
+    bodyText: `⚠️ IMPORTANT ALERT FOR PET PARENTS \n\nIs your dog officially registered with the municipal authorities?\n\nWith increasing government attention on responsible pet ownership and public safety, it is important to keep your pet's registration up to date.\n\nDon't wait for a complaint or a municipal notice to act.\n\nGet your Pet Licence with Petsfolio and stay prepared.\n\nRequest call back 🐾`,
+    buttons: ['WhatsApp Now'],
+    supportsSpintax: false,
+  },
+  {
     id: 'tmpl-petsfolio-spintax',
     name: '🐾 Petsfolio - Master Anti-Ban Spintax (All 5 Variations Rotated)',
     category: 'MARKETING',
