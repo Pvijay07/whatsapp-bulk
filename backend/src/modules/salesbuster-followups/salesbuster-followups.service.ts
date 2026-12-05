@@ -217,11 +217,20 @@ export class SalesBusterFollowupsService implements OnModuleInit, OnModuleDestro
         ? this.baileysService.getOnlineSessions()
         : [];
     const onlineSimsCount = onlineSessions.length;
-    const totalDailyCap = onlineSimsCount * maxPerSimCap;
+    const getCapForSession = (s: any) =>
+      typeof (this.baileysService as any).getEffectiveDailyCap === 'function'
+        ? this.baileysService.getEffectiveDailyCap(s)
+        : s?.sessionId === 'default'
+        ? 40
+        : 30;
+    const totalDailyCap =
+      onlineSimsCount > 0
+        ? onlineSessions.reduce((sum: number, s: any) => sum + getCapForSession(s), 0)
+        : 0;
     const remainingToday =
       onlineSimsCount > 0
         ? onlineSessions.reduce(
-            (sum: number, s: any) => sum + Math.max(0, maxPerSimCap - (s.dailySentCount || 0)),
+            (sum: number, s: any) => sum + Math.max(0, getCapForSession(s) - (s.dailySentCount || 0)),
             0,
           )
         : 0;

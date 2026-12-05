@@ -77,6 +77,18 @@ export class SessionController {
   }
 
   /**
+   * Sets a custom daily message cap (e.g. 40 for SIM 1, 30 for SIM 2/3) for a session slot.
+   */
+  @Post('accounts/:sessionId/daily-cap')
+  @HttpCode(HttpStatus.OK)
+  async setSessionDailyCap(
+    @Param('sessionId') sessionId: string,
+    @Body() body: { dailyCap: number },
+  ) {
+    return this.baileysService.setSessionDailyCap(sessionId, body.dailyCap);
+  }
+
+  /**
    * Sets or clears a dedicated residential/mobile SOCKS5 or HTTP proxy for a session slot.
    */
   @Post('accounts/:sessionId/proxy')

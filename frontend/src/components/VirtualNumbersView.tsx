@@ -586,23 +586,54 @@ export const VirtualNumbersView: React.FC<VirtualNumbersViewProps> = ({
 
                   {/* Progress Bar for Daily Safe Cap */}
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] text-slate-500">
+                    <div className="flex justify-between items-center text-[10px] text-slate-500">
                       <span>Daily Safe Quota:</span>
-                      <span className="font-semibold text-slate-700">
-                        {acc.dailySentCount || 0} / {acc.maxDailySafeCap || 40} sent today
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-slate-700">
+                          {acc.dailySentCount || 0} / {acc.maxDailySafeCap || 30} sent today
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const currentCap = acc.maxDailySafeCap || 30;
+                            const input = window.prompt(
+                              `Set daily message limit for ${acc.label}:`,
+                              String(currentCap),
+                            );
+                            if (input === null) return;
+                            const val = parseInt(input, 10);
+                            if (!val || val < 1) return;
+                            try {
+                              await axios.post(`/api/v1/session/accounts/${acc.sessionId}/daily-cap`, {
+                                dailyCap: val,
+                              });
+                              setAccounts((prev) =>
+                                prev.map((item) =>
+                                  item.sessionId === acc.sessionId
+                                    ? { ...item, maxDailySafeCap: val }
+                                    : item,
+                                ),
+                              );
+                            } catch {}
+                          }}
+                          className="text-[10px] text-teal-700 hover:underline font-bold cursor-pointer"
+                          title="Edit daily limit for this SIM"
+                        >
+                          Edit
+                        </button>
+                      </div>
                     </div>
                     <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          (acc.dailySentCount || 0) >= (acc.maxDailySafeCap || 40)
+                          (acc.dailySentCount || 0) >= (acc.maxDailySafeCap || 30)
                             ? 'bg-rose-500'
-                            : (acc.dailySentCount || 0) >= (acc.maxDailySafeCap || 40) * 0.8
+                            : (acc.dailySentCount || 0) >= (acc.maxDailySafeCap || 30) * 0.8
                             ? 'bg-amber-500'
                             : 'bg-emerald-500'
                         }`}
                         style={{
-                          width: `${Math.min(100, Math.round(((acc.dailySentCount || 0) / (acc.maxDailySafeCap || 40)) * 100))}%`,
+                          width: `${Math.min(100, Math.round(((acc.dailySentCount || 0) / (acc.maxDailySafeCap || 30)) * 100))}%`,
                         }}
                       />
                     </div>

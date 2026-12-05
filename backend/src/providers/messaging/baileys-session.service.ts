@@ -55,6 +55,7 @@ interface SessionData {
   dailySentCount: number;
   lastSentDate: string;
   consecutiveSentCount: number;
+  customDailyCap?: number;
 }
 
 interface AccountMetaEntry {
@@ -309,6 +310,7 @@ export class BaileysSessionService implements OnModuleInit {
             dailySentCount: sMeta?.lastSentDate === today ? (sMeta?.dailySentCount || 0) : 0,
             lastSentDate: today,
             consecutiveSentCount: 0,
+            customDailyCap: sMeta?.customDailyCap,
           };
           this.sessions.set(sid, sessionObj);
         }
@@ -335,6 +337,7 @@ export class BaileysSessionService implements OnModuleInit {
           dailySentCount: info.lastSentDate === today ? (info.dailySentCount || 0) : 0,
           lastSentDate: today,
           consecutiveSentCount: 0,
+          customDailyCap: info.customDailyCap,
         });
       }
     }
@@ -575,6 +578,41 @@ export class BaileysSessionService implements OnModuleInit {
     }
   }
 
+  getEffectiveDailyCap(session: SessionData): number {
+    if (session.customDailyCap && session.customDailyCap > 0) {
+      return session.customDailyCap;
+    }
+    // Primary SIM (default) = 40/day; remaining SIMs = 30/day each
+    return session.sessionId === 'default' ? 40 : 30;
+  }
+
+  /**
+   * Updates and persists a custom daily message cap for a specific SIM slot.
+   */
+  setSessionDailyCap(sessionId: string, dailyCap: number): { success: boolean; dailyCap: number; account: WhatsAppAccountInfo } {
+    const session = this.sessions.get(sessionId);
+    if (!session) {
+      throw new Error(`Session ${sessionId} not found`);
+    }
+    const cleanCap = Math.max(1, Math.min(500, Math.round(Number(dailyCap) || 30)));
+    session.customDailyCap = cleanCap;
+
+    const meta = this.loadAccountsMeta();
+    if (!meta[sessionId]) {
+      meta[sessionId] = {
+        label: session.label,
+        createdAt: session.createdAt,
+        dailySentCount: session.dailySentCount,
+        lastSentDate: session.lastSentDate,
+      };
+    }
+    meta[sessionId].customDailyCap = cleanCap;
+    this.saveAccountsMeta(meta);
+
+    this.logger.log(`Updated daily cap for [${session.label}] (${sessionId}) to ${cleanCap}/day.`);
+    return { success: true, dailyCap: cleanCap, account: this.getSessionStatus(sessionId) };
+  }
+
   /**
    * Returns list of all configured WhatsApp accounts and their connection/anti-ban statuses.
    */
@@ -589,6 +627,7 @@ export class BaileysSessionService implements OnModuleInit {
       const isRegistered = this.isSessionRegistered(s.sessionId);
       const registeredNumber = s.connectedPhoneNumber || this.getSavedRegisteredNumber(s.sessionId);
       const warmup = calculateWarmupMetrics(s.createdAt);
+      const effectiveCap = this.getEffectiveDailyCap(s);
 
       list.push({
         sessionId: s.sessionId,
@@ -603,7 +642,7 @@ export class BaileysSessionService implements OnModuleInit {
         proxyUrl: s.proxyUrl || null,
         dailySentCount: s.dailySentCount || 0,
         lastSentDate: s.lastSentDate || today,
-        maxDailySafeCap: warmup.maxDailySafeCap,
+        maxDailySafeCap: effectiveCap,
         warmupStage: warmup.warmupStage,
         daysActive: warmup.daysActive,
         recommendedDelaySec: warmup.recommendedDelaySec,
@@ -808,7 +847,7 @@ export class BaileysSessionService implements OnModuleInit {
       proxyUrl: session.proxyUrl || null,
       dailySentCount: session.dailySentCount || 0,
       lastSentDate: session.lastSentDate,
-      maxDailySafeCap: warmup.maxDailySafeCap,
+      maxDailySafeCap: this.getEffectiveDailyCap(session),
       warmupStage: warmup.warmupStage,
       daysActive: warmup.daysActive,
       recommendedDelaySec: warmup.recommendedDelaySec,
@@ -859,8 +898,8 @@ export class BaileysSessionService implements OnModuleInit {
     // Golden Rule 1: Filter online sessions that have remaining daily safe cap
     const safeCandidates = onlineList.filter((s) => {
       this.refreshSessionDailyCount(s);
-      const { maxDailySafeCap } = calculateWarmupMetrics(s.createdAt);
-      return s.dailySentCount < maxDailySafeCap;
+      const cap = this.getEffectiveDailyCap(s);
+      return s.dailySentCount < cap;
     });
 
     if (safeCandidates.length > 0) {
@@ -869,8 +908,8 @@ export class BaileysSessionService implements OnModuleInit {
       return selected;
     }
 
-    // Strict Hard Cap: Do NOT exceed 40 contacts/day per SIM
-    this.logger.warn(`🛑 All online WhatsApp sessions have reached their strict daily cap (40 contacts/day per SIM).`);
+    // Strict Hard Cap: Do NOT exceed configured daily cap per SIM
+    this.logger.warn(`🛑 All online WhatsApp sessions have reached their strict daily cap.`);
     return null;
   }
 
@@ -927,12 +966,12 @@ export class BaileysSessionService implements OnModuleInit {
     }
 
     this.refreshSessionDailyCount(session);
-    const { maxDailySafeCap } = calculateWarmupMetrics(session.createdAt);
-    if (session.dailySentCount >= maxDailySafeCap) {
+    const effectiveCap = this.getEffectiveDailyCap(session);
+    if (session.dailySentCount >= effectiveCap) {
       return {
         success: false,
         messageId: '',
-        error: `Daily limit of ${maxDailySafeCap} contacts/day reached for SIM +${session.connectedPhoneNumber || session.label}.`,
+        error: `Daily limit of ${effectiveCap} contacts/day reached for SIM +${session.connectedPhoneNumber || session.label}.`,
       };
     }
 
