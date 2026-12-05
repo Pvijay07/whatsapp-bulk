@@ -114,7 +114,7 @@ export class SalesBusterFollowupsService implements OnModuleInit, OnModuleDestro
   private loadConfig(): FollowupCampaignConfig {
     const defaults: FollowupCampaignConfig = {
       autoPollingEnabled: false,
-      maxPerSimPerCycle: 30,
+      maxPerSimPerCycle: 40,
       mode: 'TEMPLATE',
       dispatchType: 'MULTI_NUMBER_POOL',
       senderNumber: 'MULTI_NUMBER_POOL',
@@ -211,7 +211,7 @@ export class SalesBusterFollowupsService implements OnModuleInit, OnModuleDestro
     totalDailyCap: number;
     remainingToday: number;
   } {
-    const maxPerSimCap = this.config.maxPerSimPerCycle || 30;
+    const maxPerSimCap = this.config.maxPerSimPerCycle || 40;
     const onlineSessions =
       typeof (this.baileysService as any).getOnlineSessions === 'function'
         ? this.baileysService.getOnlineSessions()

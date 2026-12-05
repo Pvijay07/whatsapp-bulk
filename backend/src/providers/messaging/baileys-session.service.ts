@@ -79,41 +79,41 @@ export function calculateWarmupMetrics(createdAtStr: string): {
   const daysActive = diffDays + 1; // 1st day = 1
 
   if (daysActive <= 2) {
-    // Day 1–2: 30 contacts per SIM limit with 25-30s pacing
+    // Day 1–2: 40 contacts per SIM limit with 25-30s pacing
     return {
       daysActive,
       warmupStage: 'WARMING_UP',
-      maxDailySafeCap: 30,
+      maxDailySafeCap: 40,
       recommendedDelaySec: 28,
-      stageName: 'Day 1–2: Initial Pool (30/SIM)',
-      stageDescription: 'Configured for 30 contacts per SIM with 25–30s Gaussian pacing & coffee breaks.',
+      stageName: 'Day 1–2: Initial Pool (40/SIM)',
+      stageDescription: 'Configured for 40 contacts per SIM with 25–30s Gaussian pacing & coffee breaks.',
     };
   } else if (daysActive <= 5) {
     return {
       daysActive,
       warmupStage: 'MATURING',
-      maxDailySafeCap: 30,
+      maxDailySafeCap: 40,
       recommendedDelaySec: 28,
-      stageName: 'Day 3–5: Maturing (30/SIM)',
-      stageDescription: 'Configured for 30 contacts per SIM with 25–30s delays across rotated pool.',
+      stageName: 'Day 3–5: Maturing (40/SIM)',
+      stageDescription: 'Configured for 40 contacts per SIM with 25–30s delays across rotated pool.',
     };
   } else if (daysActive <= 7) {
     return {
       daysActive,
       warmupStage: 'MATURING',
-      maxDailySafeCap: 30,
+      maxDailySafeCap: 40,
       recommendedDelaySec: 28,
-      stageName: 'Day 6–7: Active Pool (30/SIM)',
-      stageDescription: '30 contacts per SIM with 25–30s delays across rotated pool.',
+      stageName: 'Day 6–7: Active Pool (40/SIM)',
+      stageDescription: '40 contacts per SIM with 25–30s delays across rotated pool.',
     };
   } else {
     return {
       daysActive,
       warmupStage: 'WARMED_UP',
-      maxDailySafeCap: 30,
+      maxDailySafeCap: 40,
       recommendedDelaySec: 28,
-      stageName: 'Day 7+: Scaled Rotation (30/SIM)',
-      stageDescription: '30 contacts per SIM per day (e.g. 3 SIMs = 90 contacts/day safely).',
+      stageName: 'Day 7+: Scaled Rotation (40/SIM)',
+      stageDescription: '40 contacts per SIM per day (e.g. 3 SIMs = 120 contacts/day safely).',
     };
   }
 }
@@ -869,8 +869,8 @@ export class BaileysSessionService implements OnModuleInit {
       return selected;
     }
 
-    // Strict Hard Cap: Do NOT exceed 30 contacts/day per SIM
-    this.logger.warn(`🛑 All online WhatsApp sessions have reached their strict daily cap (30 contacts/day per SIM).`);
+    // Strict Hard Cap: Do NOT exceed 40 contacts/day per SIM
+    this.logger.warn(`🛑 All online WhatsApp sessions have reached their strict daily cap (40 contacts/day per SIM).`);
     return null;
   }
 
@@ -921,7 +921,7 @@ export class BaileysSessionService implements OnModuleInit {
         messageId: '',
         error:
           onlineCount > 0
-            ? `Daily limit of 30 contacts/day reached across all ${onlineCount} connected SIM(s). Try again tomorrow or connect another SIM.`
+            ? `Daily limit of 40 contacts/day reached across all ${onlineCount} connected SIM(s). Try again tomorrow or connect another SIM.`
             : `No online WhatsApp account available. Link at least one WhatsApp number in Virtual Numbers.`,
       };
     }

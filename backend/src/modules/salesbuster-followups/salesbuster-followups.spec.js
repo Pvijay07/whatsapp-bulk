@@ -252,14 +252,14 @@ test('Not Attended -> Auto Msg loop-breaker fires only once even if lead re-ente
   assert.equal(sentMessages.length, 1);
 });
 
-test('Daily capacity rollover schedules overflow contacts beyond 30/SIM cap to tomorrow', async () => {
+test('Daily capacity rollover schedules overflow contacts beyond 40/SIM cap to tomorrow', async () => {
   const { service, states } = createHarness();
   const org = { _id: 'org1', name: 'Petsfolio', tenantDbName: 'sb_tenant_1' };
-  // 3 SIMs with 30/SIM already sent today -> 0 remainingToday -> any due lead rolls over
+  // 3 SIMs with 40/SIM already sent today -> 0 remainingToday -> any due lead rolls over
   service.baileysService.getOnlineSessions = () => [
-    { sessionId: 's1', dailySentCount: 30 },
-    { sessionId: 's2', dailySentCount: 30 },
-    { sessionId: 's3', dailySentCount: 30 },
+    { sessionId: 's1', dailySentCount: 40 },
+    { sessionId: 's2', dailySentCount: 40 },
+    { sessionId: 's3', dailySentCount: 40 },
   ];
   service.mongoService.fetchActiveOrganizations = async () => [org];
   service.mongoService.fetchEligibleLeads = async () => [
