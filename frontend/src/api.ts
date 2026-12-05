@@ -223,6 +223,97 @@ export class DynamicStoreManager {
     return true;
   }
 
+  // Load Templates (merges PostgreSQL custom templates + built-in initialTemplates)
+  async getTemplates(): Promise<MessageTemplate[]> {
+    let customDbTemplates: MessageTemplate[] = [];
+    try {
+      const res = await apiClient.get('/templates');
+      if (Array.isArray(res.data)) {
+        customDbTemplates = res.data.map((t: any) => ({
+          id: t.id,
+          name: t.components?.displayName || t.name,
+          category: (t.category as 'MARKETING' | 'UTILITY') || 'MARKETING',
+          language: t.language || 'en_US',
+          header: t.components?.header || '',
+          bodyText: t.components?.bodyText || '',
+          buttons: t.components?.buttons || ['WhatsApp Now'],
+          supportsSpintax: Boolean(t.components?.supportsSpintax),
+        })).filter((t: MessageTemplate) => Boolean(t.bodyText));
+      }
+    } catch (e) {
+      console.warn('Backend templates fetch failed; using local storage', e);
+    }
+
+    const localSaved = loadFromStorage<MessageTemplate[]>(STORAGE_KEYS.TEMPLATES, []);
+    const builtInIds = new Set(initialTemplates.map((t) => t.id));
+    const localCustom = localSaved.filter((t) => !builtInIds.has(t.id));
+
+    // Merge custom DB templates + local custom + built-in initialTemplates (no duplicates)
+    const seenIds = new Set<string>();
+    const merged: MessageTemplate[] = [];
+    for (const t of [...customDbTemplates, ...localCustom, ...initialTemplates]) {
+      if (!seenIds.has(t.id)) {
+        seenIds.add(t.id);
+        merged.push(t);
+      }
+    }
+    saveToStorage(STORAGE_KEYS.TEMPLATES, merged);
+    return merged;
+  }
+
+  // Create custom template in PostgreSQL & local storage
+  async createTemplate(data: {
+    name: string;
+    category: 'MARKETING' | 'UTILITY';
+    bodyText: string;
+    supportsSpintax?: boolean;
+  }): Promise<MessageTemplate> {
+    const newTemplate: MessageTemplate = {
+      id: `tmpl-custom-${Date.now()}`,
+      name: data.name.trim(),
+      category: data.category || 'MARKETING',
+      language: 'en_US',
+      header: data.name.trim(),
+      bodyText: data.bodyText,
+      buttons: ['WhatsApp Now'],
+      supportsSpintax: data.supportsSpintax ?? data.bodyText.includes('{'),
+    };
+
+    try {
+      const res = await apiClient.post('/templates', {
+        name: newTemplate.name,
+        category: newTemplate.category,
+        language: 'en_US',
+        components: {
+          displayName: newTemplate.name,
+          bodyText: newTemplate.bodyText,
+          buttons: newTemplate.buttons,
+          supportsSpintax: newTemplate.supportsSpintax,
+        },
+      });
+      if (res.data?.id) {
+        newTemplate.id = res.data.id;
+      }
+    } catch (e) {
+      console.warn('Backend template save failed; saved locally', e);
+    }
+
+    const current = loadFromStorage<MessageTemplate[]>(STORAGE_KEYS.TEMPLATES, initialTemplates);
+    const updated = [newTemplate, ...current.filter((t) => t.id !== newTemplate.id)];
+    saveToStorage(STORAGE_KEYS.TEMPLATES, updated);
+    return newTemplate;
+  }
+
+  // Delete custom template
+  async deleteTemplate(id: string): Promise<boolean> {
+    try {
+      await apiClient.delete(`/templates/${id}`);
+    } catch (e) {}
+    const current = loadFromStorage<MessageTemplate[]>(STORAGE_KEYS.TEMPLATES, initialTemplates);
+    saveToStorage(STORAGE_KEYS.TEMPLATES, current.filter((t) => t.id !== id));
+    return true;
+  }
+
   // Load Campaigns
   async getCampaigns(): Promise<Campaign[]> {
     if (this.isOnline) {

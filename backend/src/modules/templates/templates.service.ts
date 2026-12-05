@@ -22,16 +22,27 @@ export class TemplatesService {
       components: any;
     },
   ) {
+    const slug = `${data.name.toLowerCase().replace(/[^a-z0-9_]/g, '_')}_${Date.now().toString(36)}`;
     return this.prisma.messageTemplate.create({
       data: {
         organizationId,
-        name: data.name.toLowerCase().replace(/[^a-z0-9_]/g, '_'),
-        category: data.category,
+        name: slug,
+        category: data.category || 'MARKETING',
         language: data.language || 'en_US',
-        components: data.components || [],
-        status: TemplateStatus.APPROVED, // Automatically mark approved for mock / dev
+        components: {
+          displayName: data.name.trim(),
+          ...(Array.isArray(data.components) ? { items: data.components } : data.components || {}),
+        },
+        status: TemplateStatus.APPROVED,
       },
     });
+  }
+
+  async deleteTemplate(organizationId: string, id: string) {
+    await this.prisma.messageTemplate.deleteMany({
+      where: { id, organizationId },
+    });
+    return { success: true };
   }
 }
 

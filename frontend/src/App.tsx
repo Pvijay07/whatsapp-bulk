@@ -104,9 +104,12 @@ export const App: React.FC = () => {
   const [virtualNumbers, setVirtualNumbers] = useState<VirtualNumber[]>(() =>
     loadFromStorage('wa_saas_numbers_v3', []),
   );
-  const [templates, setTemplates] = useState<MessageTemplate[]>(() =>
-    loadFromStorage('wa_saas_templates_v2', initialTemplates),
-  );
+  const [templates, setTemplates] = useState<MessageTemplate[]>(() => {
+    const saved = loadFromStorage<MessageTemplate[]>('wa_saas_templates_v2', []);
+    const builtInIds = new Set(initialTemplates.map((t) => t.id));
+    const customOnly = saved.filter((t) => !builtInIds.has(t.id));
+    return [...customOnly, ...initialTemplates];
+  });
   const [campaigns, setCampaigns] = useState<Campaign[]>(() =>
     loadFromStorage('wa_saas_campaigns_v2', initialCampaigns),
   );
@@ -169,7 +172,16 @@ export const App: React.FC = () => {
           setContacts(loaded);
         }
       })
-      .catch((e) => console.warn('Could not load contacts from DB:', e));
+      .catch(() => {});
+
+    dynamicStore
+      .getTemplates()
+      .then((loaded) => {
+        if (mounted && Array.isArray(loaded) && loaded.length > 0) {
+          setTemplates(loaded);
+        }
+      })
+      .catch((e) => console.warn('Could not load templates:', e));
     return () => {
       mounted = false;
     };
@@ -344,6 +356,24 @@ export const App: React.FC = () => {
     const interval = setInterval(syncSession, 3000);
     return () => clearInterval(interval);
   }, []);
+
+  const handleAddTemplate = async (data: {
+    name: string;
+    category: 'MARKETING' | 'UTILITY';
+    bodyText: string;
+    supportsSpintax?: boolean;
+  }): Promise<MessageTemplate> => {
+    const created = await dynamicStore.createTemplate(data);
+    setTemplates((prev) => [created, ...prev.filter((t) => t.id !== created.id)]);
+    showToast(`Template "${created.name}" saved!`);
+    return created;
+  };
+
+  const handleDeleteTemplate = async (id: string) => {
+    await dynamicStore.deleteTemplate(id);
+    setTemplates((prev) => prev.filter((t) => t.id !== id));
+    showToast('Template deleted.');
+  };
 
   // 1. Triggered when client clicks on WhatsApp in CRM
   const handleOpenWhatsApp = (contact?: Contact | null) => {
@@ -972,6 +1002,8 @@ export const App: React.FC = () => {
         templates={templates}
         walletAvailableINR={wallet.availableINR}
         onOpenLinkDevice={() => setCurrentTab('numbers')}
+        onAddTemplate={handleAddTemplate}
+        onDeleteTemplate={handleDeleteTemplate}
         onSendCampaign={handleSendCampaign}
       />
     </div>

@@ -55,6 +55,13 @@ interface WhatsAppModalProps {
   templates: MessageTemplate[];
   walletAvailableINR: string;
   onOpenLinkDevice?: () => void;
+  onAddTemplate?: (data: {
+    name: string;
+    category: 'MARKETING' | 'UTILITY';
+    bodyText: string;
+    supportsSpintax?: boolean;
+  }) => Promise<MessageTemplate>;
+  onDeleteTemplate?: (id: string) => Promise<void> | void;
   onSendCampaign: (data: {
     campaignName: string;
     dispatchType: 'MULTI_NUMBER_POOL' | 'DEDICATED_NUMBER';
@@ -81,6 +88,8 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
   templates,
   walletAvailableINR,
   onOpenLinkDevice,
+  onAddTemplate,
+  onDeleteTemplate,
   onSendCampaign,
 }) => {
   if (!isOpen) return null;
@@ -137,11 +146,37 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
   // Direct Message Composer (No Meta template approvals required!)
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
-    templates[0]?.id || 'tmpl-petsfolio-spintax',
+    templates[0]?.id || 'tmpl-petsfolio-licence-alert',
   );
   const [messageText, setMessageText] = useState(
     templates[0]?.bodyText || 'Hi Pet Parent! 🐾\nLooking for Walking, Grooming, Training or Pet Sitting services?\nBook your pet\'s favourite service with Petsfolio today!',
   );
+  const [showAddTemplateForm, setShowAddTemplateForm] = useState(false);
+  const [newTemplateName, setNewTemplateName] = useState('');
+  const [newTemplateCategory, setNewTemplateCategory] = useState<'MARKETING' | 'UTILITY'>('MARKETING');
+  const [newTemplateBody, setNewTemplateBody] = useState('');
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+
+  const handleSaveNewTemplate = async () => {
+    if (!newTemplateName.trim() || !newTemplateBody.trim() || !onAddTemplate) return;
+    setIsSavingTemplate(true);
+    try {
+      const created = await onAddTemplate({
+        name: newTemplateName.trim(),
+        category: newTemplateCategory,
+        bodyText: newTemplateBody,
+        supportsSpintax: newTemplateBody.includes('{'),
+      });
+      setSelectedTemplateId(created.id);
+      setMessageText(created.bodyText);
+      if (created.supportsSpintax !== undefined) setSpintaxEnabled(created.supportsSpintax);
+      setNewTemplateName('');
+      setNewTemplateBody('');
+      setShowAddTemplateForm(false);
+    } finally {
+      setIsSavingTemplate(false);
+    }
+  };
 
   // Interactive Single Quick Reply Action Button (directing to 917997887788)
   const [buttonsEnabled, setButtonsEnabled] = useState(true);
@@ -709,14 +744,94 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
             {/* Direct Message Composer (Free text + Spintax) */}
             <div className="space-y-2">
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
                     Template Preset (Petsfolio Verified)
                   </label>
-                  <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    5 Variations + Dynamic Spintax
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {onAddTemplate && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddTemplateForm((v) => !v);
+                          if (!newTemplateBody) setNewTemplateBody(messageText);
+                        }}
+                        className="px-2.5 py-1 bg-[#128C7E] hover:bg-[#075E54] text-white rounded-lg text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        {showAddTemplateForm ? 'Close' : 'Add Template'}
+                      </button>
+                    )}
+                    {onDeleteTemplate && selectedTemplateId && !selectedTemplateId.startsWith('tmpl-') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm('Delete this custom template?')) {
+                            onDeleteTemplate(selectedTemplateId);
+                            const next = templates.find((t) => t.id !== selectedTemplateId);
+                            if (next) {
+                              setSelectedTemplateId(next.id);
+                              setMessageText(next.bodyText);
+                            }
+                          }
+                        }}
+                        className="p-1 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg cursor-pointer"
+                        title="Delete custom template"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {/* Inline Add Custom Template Form */}
+                {showAddTemplateForm && (
+                  <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5">
+                    <div className="text-xs font-bold text-emerald-950">Create New Template</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        value={newTemplateName}
+                        onChange={(e) => setNewTemplateName(e.target.value)}
+                        placeholder="Template Name (e.g. Pet Licence Alert)"
+                        className="sm:col-span-2 px-2.5 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#128C7E]"
+                      />
+                      <select
+                        value={newTemplateCategory}
+                        onChange={(e) => setNewTemplateCategory(e.target.value as 'MARKETING' | 'UTILITY')}
+                        className="px-2.5 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-semibold focus:outline-none"
+                      >
+                        <option value="MARKETING">Marketing</option>
+                        <option value="UTILITY">Utility</option>
+                      </select>
+                    </div>
+                    <textarea
+                      rows={4}
+                      value={newTemplateBody}
+                      onChange={(e) => setNewTemplateBody(e.target.value)}
+                      placeholder="Enter template message... Supports {{1}} for name and {Hi|Hello} for Spintax."
+                      className="w-full px-2.5 py-2 bg-white border border-emerald-300 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#128C7E]"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddTemplateForm(false)}
+                        className="px-3 py-1 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSaveNewTemplate}
+                        disabled={isSavingTemplate || !newTemplateName.trim() || !newTemplateBody.trim()}
+                        className="px-3 py-1 bg-[#075E54] hover:bg-[#128C7E] text-white rounded-lg text-xs font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {isSavingTemplate ? 'Saving...' : 'Save Template'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <select
                   value={selectedTemplateId}
                   onChange={(e) => {
@@ -741,7 +856,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
                 {/* Quick 1-Click Pill Buttons for the Templates */}
                 <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  {templates.slice(0, 7).map((t) => (
+                  {templates.map((t) => (
                     <button
                       key={t.id}
                       type="button"

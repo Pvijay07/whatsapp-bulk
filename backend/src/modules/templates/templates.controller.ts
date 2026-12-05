@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Body, UseGuards, Request } from '@nestjs/common';
 import { TemplatesService } from './templates.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -18,6 +18,11 @@ export class TemplatesController {
     @Body() body: { name: string; category: string; language?: string; components: any },
   ) {
     return this.templatesService.createTemplate(req.user.organizationId, body);
+  }
+
+  @Delete(':id')
+  async deleteTemplate(@Request() req: any, @Param('id') id: string) {
+    return this.templatesService.deleteTemplate(req.user.organizationId, id);
   }
 }
 
