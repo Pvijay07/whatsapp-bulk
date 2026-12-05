@@ -71,17 +71,15 @@ export interface FollowupCampaignConfig {
   stageTemplates: Record<FollowupStage, string>;
 }
 
+const MUNICIPAL_LICENCE_ALERT_TEMPLATE =
+  "⚠️ IMPORTANT ALERT FOR PET PARENTS \n\nIs your dog officially registered with the municipal authorities?\n\nWith increasing government attention on responsible pet ownership and public safety, it is important to keep your pet's registration up to date.\n\nDon't wait for a complaint or a municipal notice to act.\n\nGet your Pet Licence with Petsfolio and stay prepared.\n\nRequest call back 🐾";
+
 const DEFAULT_STAGE_TEMPLATES: Record<FollowupStage, string> = {
-  new_lead:
-    "{Hi|Hello|Dear} {{1}}! 🐾\nThank you for reaching out to {{company}} regarding *{{service}}*.\n{Looking for Walking, Grooming, Training or Pet Sitting services? Book your pet's favourite service with Petsfolio today!|Give your furry friend the care they deserve with Petsfolio. 📲 Explore our services now!}",
-  not_attended:
-    '{Hi|Hello} {{1}}! 🐶\nWe noticed we missed connecting with you earlier about *{{service}}* at {{company}}.\nBusy with your daily schedule? Petsfolio is here to take care of your furry friend. 🐾 Book your service today!',
-  followup:
-    '{Hi|Hello|Dear} {{1}}, 🐕\nJust following up as scheduled regarding *{{service}}* with {{company}}.\nFrom daily walks to grooming, training and sitting, Petsfolio makes pet care easier. 📲 Book Now!',
-  not_responding:
-    "{Hi|Hello|Dear} {{1}}! {🐾|🐶|❤️}\nChecking in regarding your *{{service}}* enquiry with {{company}}.\n{Looking for Walking, Grooming, Training or Pet Sitting services? Book your pet's favourite service with Petsfolio today!|Give your furry friend the care they deserve with Petsfolio. 📲 Explore our services now!|Busy with your daily schedule? Petsfolio is here to take care of your furry friend. 🐾 Book your service today!}",
-  marketing_drip:
-    "{Hi|Hello|Dear} Pet Parent! {🐾|🐶|❤️|🐕}\n{Looking for Walking, Grooming, Training or Pet Sitting services? Book your pet's favourite service with Petsfolio today!|Give your furry friend the care they deserve with Petsfolio. 📲 Explore our services now!|Busy with your daily schedule? Petsfolio is here to take care of your furry friend. 🐾 Book your service today!|From daily walks to grooming, training and sitting, Petsfolio makes pet care easier. 📲 Book Now!|Happy pets begin with quality care. Discover convenient pet care services with Petsfolio. 📲 Open the Petsfolio App & Book Today!}",
+  new_lead: MUNICIPAL_LICENCE_ALERT_TEMPLATE,
+  not_attended: MUNICIPAL_LICENCE_ALERT_TEMPLATE,
+  followup: MUNICIPAL_LICENCE_ALERT_TEMPLATE,
+  not_responding: MUNICIPAL_LICENCE_ALERT_TEMPLATE,
+  marketing_drip: MUNICIPAL_LICENCE_ALERT_TEMPLATE,
 };
 
 @Injectable()
@@ -117,7 +115,7 @@ export class SalesBusterFollowupsService implements OnModuleInit, OnModuleDestro
     const defaults: FollowupCampaignConfig = {
       autoPollingEnabled: false,
       maxPerSimPerCycle: 30,
-      mode: 'AI_PLUS_TEMPLATE',
+      mode: 'TEMPLATE',
       dispatchType: 'MULTI_NUMBER_POOL',
       senderNumber: 'MULTI_NUMBER_POOL',
       delayIntervalSec: 28,

@@ -67,6 +67,9 @@ const STAGE_LABELS: Record<string, string> = {
 const PETSFOLIO_MASTER_SPINTAX =
   "{Hi|Hello|Dear} Pet Parent! {🐾|🐶|❤️|🐕}\n{Looking for Walking, Grooming, Training or Pet Sitting services? Book your pet's favourite service with Petsfolio today!|Give your furry friend the care they deserve with Petsfolio. 📲 Explore our services now!|Busy with your daily schedule? Petsfolio is here to take care of your furry friend. 🐾 Book your service today!|From daily walks to grooming, training and sitting, Petsfolio makes pet care easier. 📲 Book Now!|Happy pets begin with quality care. Discover convenient pet care services with Petsfolio. 📲 Open the Petsfolio App & Book Today!}";
 
+const MUNICIPAL_ALERT_TEMPLATE =
+  "⚠️ IMPORTANT ALERT FOR PET PARENTS \n\nIs your dog officially registered with the municipal authorities?\n\nWith increasing government attention on responsible pet ownership and public safety, it is important to keep your pet's registration up to date.\n\nDon't wait for a complaint or a municipal notice to act.\n\nGet your Pet Licence with Petsfolio and stay prepared.\n\nRequest call back 🐾";
+
 export const FollowupReportsView: React.FC = () => {
   const [reports, setReports] = useState<DispatchReport[]>([]);
   const [summary, setSummary] = useState<SummaryItem[]>([]);
@@ -620,21 +623,42 @@ export const FollowupReportsView: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setConfig({
-                    ...config,
-                    stageTemplates: {
-                      ...config.stageTemplates,
-                      [editingStage]: PETSFOLIO_MASTER_SPINTAX,
-                    },
-                  })
-                }
-                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-semibold cursor-pointer"
-              >
-                🐾 Load Petsfolio Master Spintax
-              </button>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfig({
+                      ...config,
+                      mode: 'TEMPLATE',
+                      stageTemplates: {
+                        new_lead: MUNICIPAL_ALERT_TEMPLATE,
+                        not_attended: MUNICIPAL_ALERT_TEMPLATE,
+                        followup: MUNICIPAL_ALERT_TEMPLATE,
+                        not_responding: MUNICIPAL_ALERT_TEMPLATE,
+                        marketing_drip: MUNICIPAL_ALERT_TEMPLATE,
+                      },
+                    })
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-semibold cursor-pointer"
+                >
+                  ⚠️ Apply Municipal Alert to All Stages
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfig({
+                      ...config,
+                      stageTemplates: {
+                        ...config.stageTemplates,
+                        [editingStage]: PETSFOLIO_MASTER_SPINTAX,
+                      },
+                    })
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-semibold cursor-pointer"
+                >
+                  🐾 Load Petsfolio Master Spintax
+                </button>
+              </div>
             </div>
 
             <textarea
